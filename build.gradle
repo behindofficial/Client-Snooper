@@ -1,0 +1,60 @@
+plugins {
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+	id 'ploceus' version "${loom_version}" // Must match the Loom version
+	id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+	archivesName = project.archives_base_name
+}
+
+ploceus {
+	// 1.8.9 uses Ornithe intermediary generation 2
+	setIntermediaryGeneration(2)
+}
+
+repositories {
+	// OneConfig
+	maven {
+		name = 'Polyfrost Releases'
+		url = 'https://repo.polyfrost.org/releases'
+	}
+	maven {
+		name = 'Polyfrost Snapshots'
+		url = 'https://repo.polyfrost.org/snapshots'
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	mappings ploceus.featherMappings(project.feather_build)
+
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+	// Ornithe Standard Libraries (required by OneConfig on Ornithe)
+	ploceus.dependOsl(project.osl_version)
+
+	// OneConfig for Minecraft 1.8.9 on Ornithe
+	modImplementation "org.polyfrost.oneconfig:1.8.9-ornithe:${project.oneconfig_version}"
+}
+
+processResources {
+	inputs.property 'version', project.version
+
+	filesMatching('fabric.mod.json') {
+		expand 'version': project.version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.encoding = 'UTF-8'
+	// Java 8 bytecode, which is what Minecraft 1.8.9 runs on
+	it.options.release = 8
+}
+
+java {
+	withSourcesJar()
+}
